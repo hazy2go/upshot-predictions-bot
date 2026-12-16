@@ -301,6 +301,39 @@ export function extractCardId(input) {
   return trimmed; // fallback — let the API reject if invalid
 }
 
+// Call card links (Dec 2026) look like
+//   https://upshot.cards/calls/{boardId}/{outcomeId}
+// The last segment is the board OUTCOME id, not the call card id, so
+// /calls/call-cards/{it} 404s ("Board not found"). Read the board and map the
+// outcome to its callCard.id. Cached: a board's outcome → card map never changes.
+const callUrlCache = new Map(); // `${boardId}/${seg}` -> cardId
+export async function resolveCardInput(input) {
+  const cardId = extractCardId(input);
+  let m;
+  try { m = new URL(input.trim()).pathname.match(/^\/calls\/([a-z0-9]+)\/([a-z0-9]+)\/?$/i); } catch { m = null; }
+  if (!m) return cardId;
+  const [, boardId, seg] = m;
+  const key = `${boardId}/${seg}`;
+  if (callUrlCache.has(key)) return callUrlCache.get(key);
+  try {
+    const res = await fetchRetry(`${BASE}/calls/boards/${boardId}`, { timeout: 12_000 });
+    if (!res.ok) {
+      console.warn(`Upshot API: call board ${boardId} HTTP ${res.status}`);
+      return cardId;
+    }
+    const json = await res.json();
+    const outcomes = (json.data ?? json)?.outcomes || [];
+    const outcome = outcomes.find(o => o.id === seg || o.callCard?.id === seg);
+    const resolved = outcome?.callCard?.id;
+    if (!resolved) return cardId;
+    cacheSet(callUrlCache, key, resolved, 2000);
+    return resolved;
+  } catch (err) {
+    console.error(`Upshot API: call board ${boardId} failed:`, err.message);
+    return cardId;
+  }
+}
+
 /**
  * Fetch card details including Arweave image.
  * Returns { id, name, rarity, image, arweaveUrl, ... } or null.
