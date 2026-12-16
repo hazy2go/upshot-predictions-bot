@@ -203,8 +203,15 @@ export function buildCardPicker(cards, { page = 0, query = null } = {}) {
  * an open prediction — in that case the Predict button is withheld.
  * card: { id, name, arweaveUrl?, rarity?, deadline?, inContest? }
  */
+// Where a card lives on upshot.cards. Call cards have no /card-detail page;
+// they sit at /calls/{boardId}/{outcomeId}.
+export function cardMarketUrl(card) {
+  if (card?.isCall && card.boardId && card.outcomeId) return `https://upshot.cards/calls/${card.boardId}/${card.outcomeId}`;
+  return `https://upshot.cards/card-detail/${card.id}`;
+}
+
 export function buildCardDetail(card, { taken = null } = {}) {
-  const marketplaceUrl = `https://upshot.cards/card-detail/${card.id}`;
+  const marketplaceUrl = cardMarketUrl(card);
   const children = [];
 
   children.push(text(`## ${card.name || 'Upshot Card'}`));
@@ -1211,7 +1218,7 @@ export function buildPredictionCard(prediction, upshotUrl) {
   // Action buttons
   const btns = [];
   if (prediction.card_id) {
-    btns.push(linkButton(`https://upshot.cards/card-detail/${prediction.card_id}`, '🛒 Buy this card'));
+    btns.push(linkButton(prediction.card_url || `https://upshot.cards/card-detail/${prediction.card_id}`, '🛒 Buy this card'));
   }
   if (prediction.description.length > 280) {
     btns.push(button(`read_more:${prediction.id}`, '📖 Read More', ButtonStyle.Secondary));

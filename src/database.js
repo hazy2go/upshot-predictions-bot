@@ -363,6 +363,8 @@ try { db.exec('ALTER TABLE predictions ADD COLUMN card_id TEXT'); } catch { /* a
 try { db.exec('ALTER TABLE predictions ADD COLUMN card_image TEXT'); } catch { /* already exists */ }
 try { db.exec('ALTER TABLE predictions ADD COLUMN ownership_check TEXT'); } catch { /* already exists */ }
 try { db.exec('ALTER TABLE predictions ADD COLUMN community_star_avg REAL'); } catch { /* already exists */ }
+// Marketplace link when it isn't /card-detail/{card_id} (call cards: /calls/{board}/{outcome}).
+try { db.exec('ALTER TABLE predictions ADD COLUMN card_url TEXT'); } catch { /* already exists */ }
 try { db.exec('ALTER TABLE giveaways ADD COLUMN require_prediction INTEGER NOT NULL DEFAULT 0'); } catch { /* already exists / table absent */ }
 try { db.exec('ALTER TABLE giveaways ADD COLUMN required_pack TEXT'); } catch { /* already exists / table absent */ }
 try { db.exec('ALTER TABLE giveaways ADD COLUMN min_account_age_days INTEGER NOT NULL DEFAULT 0'); } catch { /* already exists / table absent */ }
@@ -498,7 +500,7 @@ export function getMonthPredictions(monthKey) {
 
 // ── Prediction CRUD ─────────────────────────────────────────
 
-export function createPrediction({ authorId, title, category, description, deadline, proofType, tweetUrl, images, status, cardId, cardImage, ownershipCheck }) {
+export function createPrediction({ authorId, title, category, description, deadline, proofType, tweetUrl, images, status, cardId, cardImage, ownershipCheck, cardUrl }) {
   // Assign month_key from the deadline so predictions count toward the month they resolve in.
   // Falls back to current month if deadline is missing or 'TBD'.
   let monthKey;
@@ -511,11 +513,11 @@ export function createPrediction({ authorId, title, category, description, deadl
   const initialStatus = status || 'pending_verification';
 
   const stmt = db.prepare(`
-    INSERT INTO predictions (author_id, title, category, description, deadline, proof_type, tweet_url, images, status, month_key, card_id, card_image, ownership_check)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO predictions (author_id, title, category, description, deadline, proof_type, tweet_url, images, status, month_key, card_id, card_image, ownership_check, card_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const result = stmt.run(authorId, title, category, description, deadline, proofType, tweetUrl || null, JSON.stringify(images || []), initialStatus, monthKey, cardId || null, cardImage || null, ownershipCheck || null);
+  const result = stmt.run(authorId, title, category, description, deadline, proofType, tweetUrl || null, JSON.stringify(images || []), initialStatus, monthKey, cardId || null, cardImage || null, ownershipCheck || null, cardUrl || null);
   const row = getPrediction(result.lastInsertRowid);
 
   // Referral-server activity signal (fire-and-forget; never throws). Only fires

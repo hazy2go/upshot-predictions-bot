@@ -77,6 +77,7 @@ import {
   formatWindow,
   buildShotCallerPanel,
   buildPredictWhitelist, WHITELIST_PER_PAGE,
+  cardMarketUrl,
 } from './components.js';
 
 import { commands } from './commands.js';
@@ -4414,6 +4415,7 @@ async function handleMyCardSelect(interaction) {
     rarity: details?.rarity || null,
     deadline,
     inContest: pickerCard?.inContest || false,
+    isCall: !!details?.isCall, boardId: details?.boardId, outcomeId: details?.outcomeId,
   };
 
   // The card may have been claimed by someone else while the picker was open.
@@ -4560,6 +4562,7 @@ async function handlePredictUrlModalSubmit(interaction) {
     rarity: details.rarity || null,
     deadline,
     inContest: false,
+    isCall: !!details.isCall, boardId: details.boardId, outcomeId: details.outcomeId,
   };
   cardViewCache.set(interaction.user.id, { cardId, cardName: card.name, page: 0 });
   scheduleCacheEvict(cardViewCache, 'view', interaction.user.id);
@@ -5542,6 +5545,7 @@ async function handlePredictModalSubmit(interaction) {
   // API failures are non-blocking — prediction still submits without card data
   const cardId = presetCardId || (rawCardUrl ? await resolveCardInput(rawCardUrl) : null);
   let cardImage = null;
+  let cardUrl = null;
   let ownershipCheck = null;
   let deadlineFormatted = null;
   let cardName = null;
@@ -5555,6 +5559,7 @@ async function handlePredictModalSubmit(interaction) {
       if (cardDetails?.arweaveUrl) {
         cardImage = cardDetails.arweaveUrl;
       }
+      if (cardDetails?.isCall) cardUrl = cardMarketUrl(cardDetails);
       if (cardDetails?.name) {
         cardName = cardDetails.name;
       }
@@ -5702,6 +5707,7 @@ async function handlePredictModalSubmit(interaction) {
     tweetUrl,
     cardId,
     cardImage,
+    cardUrl,
     ownershipCheck,
     guildId,
     // for the "Edit & improve" re-prompt:
@@ -5794,6 +5800,7 @@ async function finalizeSubmission(draft, aiRating) {
       status: Status.PendingVerification,
       cardId: draft.cardId,
       cardImage: draft.cardImage,
+      cardUrl: draft.cardUrl,
       ownershipCheck: draft.ownershipCheck,
     });
   } catch (err) {
