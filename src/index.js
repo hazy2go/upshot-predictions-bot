@@ -88,7 +88,7 @@ import {
 } from './constants.js';
 
 import {
-  extractWallet, extractCardId,
+  extractWallet, extractCardId, resolveCardInput,
   getCardDetails, lookupCardDetails, checkCardOwnership, checkCardResolution, isInstantWinCard, isCashCard, isCardStillOpen,
   getSeasonRank, getUserContestLineups, getPredictableCards, getCardStats,
   getUserProfile, getUserPacks, transferPack, refreshUpshotAccessToken,
@@ -4517,7 +4517,7 @@ async function handlePredictUrlModalSubmit(interaction) {
     return interaction.editReply({ content: `❌ You have the max of **${maxOpen}** open predictions. Wait for some to resolve before submitting more.` });
   }
 
-  const cardId = extractCardId(raw);
+  const cardId = await resolveCardInput(raw);
 
   // Already predicted?
   const existing = hasUnresolvedPredictionForCard(cardId);
@@ -5540,7 +5540,7 @@ async function handlePredictModalSubmit(interaction) {
 
   // Extract card ID and fetch card details + ownership check
   // API failures are non-blocking — prediction still submits without card data
-  const cardId = presetCardId || (rawCardUrl ? extractCardId(rawCardUrl) : null);
+  const cardId = presetCardId || (rawCardUrl ? await resolveCardInput(rawCardUrl) : null);
   let cardImage = null;
   let ownershipCheck = null;
   let deadlineFormatted = null;
